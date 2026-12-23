@@ -12,4 +12,3 @@ customers = features.build_features(purchases, returns, dl.P1_START, dl.P1_END)
 customers["spend_p2"] = features.build_outcome(purchases, customers.index, dl.P2_START, dl.P2_END)
 customers.to_parquet("data/interim/customers.parquet")
 print(customers.describe().T.round(2))
-
