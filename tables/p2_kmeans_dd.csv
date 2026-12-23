@@ -1,0 +1,18 @@
+,,r2,r2,silhouette,silhouette
+,,mean,std,mean,std
+cov,K,,,,
+"equicorrelated 0.5, d=3",2,0.4283,0.008,0.35,0.0038
+"equicorrelated 0.5, d=3",3,0.5447,0.0114,0.2657,0.0055
+"equicorrelated 0.5, d=3",4,0.6025,0.0092,0.2482,0.0052
+"equicorrelated 0.5, d=3",5,0.6443,0.0088,0.2371,0.0012
+"equicorrelated 0.5, d=3",6,0.6823,0.0081,0.2294,0.0046
+isotropic d=3,2,0.2188,0.0011,0.2128,0.0005
+isotropic d=3,3,0.3678,0.001,0.2154,0.0005
+isotropic d=3,4,0.4799,0.0002,0.2287,0.0025
+isotropic d=3,5,0.5394,0.0011,0.2193,0.0032
+isotropic d=3,6,0.5928,0.0013,0.225,0.0024
+"real core correlation, d=3",2,0.4539,0.0062,0.3696,0.0057
+"real core correlation, d=3",3,0.5814,0.0038,0.2928,0.0008
+"real core correlation, d=3",4,0.6575,0.0034,0.2899,0.0026
+"real core correlation, d=3",5,0.7018,0.0052,0.2652,0.0001
+"real core correlation, d=3",6,0.7368,0.003,0.2598,0.0066

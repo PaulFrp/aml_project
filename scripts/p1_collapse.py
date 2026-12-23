@@ -1,3 +1,5 @@
+#---------------------------------------DON T FORGET TO SWITCH BACK BETWEEN TEST AND ORIGINAL 
+
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
@@ -9,6 +11,10 @@ from src.preprocess import standardise, transform
 customers = pd.read_parquet("data/interim/customers.parquet")
 KS = range(1, 11)
 N_SEEDS = 5
+
+#tests 
+#KS = range(1, 4)
+#N_SEEDS = 1
 
 FEATURE_SETS = {
     "core": CORE,

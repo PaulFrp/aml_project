@@ -1,3 +1,5 @@
+#---------------------------------------DON T FORGET TO SWITCH BACK BETWEEN TEST AND ORIGINAL 
+
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
@@ -12,6 +14,11 @@ N_TRAIN = 100000
 N_TEST = 200000
 SEED = 20261224
 
+#test
+#N_TRAIN = 10000
+#N_TEST = 20000
+#KS = range(1, 4)
+
 
 def one_population(kind, d):
     rng = np.random.default_rng([SEED, KINDS.index(kind), d])
@@ -24,7 +31,7 @@ def one_population(kind, d):
     z_test = (x_test - m) / s
     log_g = pop.logpdf(x_test) + np.log(s).sum()
 
-    models, path = fit_path(z_train, KS, n_init=2, seed=7, tau=1.0)
+    models, path = fit_path(z_train, KS, n_init=2, seed=7)
     rows = []
     diffs = {}
     for K in KS:

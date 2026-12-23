@@ -1,3 +1,4 @@
+#---------------------------------------DON T FORGET TO SWITCH BACK BETWEEN TEST AND ORIGINAL 
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
@@ -12,6 +13,11 @@ SEED = 20261223
 N_1D = 200000     
 REPS_1D = 5
 REPS = 20
+
+#test
+#N_1D = 20000
+#REPS_1D = 1
+#REPS = 2
 
 
 def r2(x, km):

@@ -1,5 +1,6 @@
-import time
+#---------------------------------------DON T FORGET TO SWITCH BACK BETWEEN TEST AND ORIGINAL 
 
+import time
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
@@ -9,11 +10,15 @@ from src.theory import Population, standardise
 
 KINDS = ["gaussian", "student", "lognormal"]
 DIMS = [2, 3]
-NS = [300, 1000, 3000, 10000]
-N_REPS = 20
-KS = range(1, 16)
+#NS = [300, 1000, 3000, 10000]
+#N_REPS = 20
+#KS = range(1, 16)
 SEED = 20261223
 
+#test
+NS = [300]
+N_REPS = 2
+KS = range(1, 4)
 
 def one_sample(kind, d, n, rep):
     rng = np.random.default_rng(np.random.SeedSequence([SEED, KINDS.index(kind), d, n, rep]))

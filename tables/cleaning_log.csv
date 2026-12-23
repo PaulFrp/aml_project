@@ -1,0 +1,8 @@
+step,rows,customers
+raw data,1044848,5942
+keep the two years,1019322,5914
+drop missing customer ID,791899,5914
+drop duplicates,780502,5914
+drop non-product codes,776915,5848
+remove cancellations and bad debt,759675,5825
+drop quantity or price <= 0,759615,5824
