@@ -4,12 +4,15 @@ from scipy import stats
 from sklearn.isotonic import IsotonicRegression
 
 
+# ----- small helpers -----
 def spearman_midrank(X):
+    """Spearman correlation matrix (ties get their average rank)."""
     ranks = np.apply_along_axis(stats.rankdata, 0, X)
     return np.corrcoef(ranks.T)
 
 
 def nearest_correlation(R, floor=1e-6):
+    """Make R a valid correlation matrix: clip eigenvalues, put 1 on the diagonal."""
     values, vectors = np.linalg.eigh((R + R.T) / 2)
     R = (vectors * np.maximum(values, floor)) @ vectors.T
     d = np.sqrt(np.diag(R))
@@ -17,6 +20,7 @@ def nearest_correlation(R, floor=1e-6):
 
 
 def assign_by_rank(sorted_columns, z):
+    """Column j of the result holds the values sorted_columns[j], ordered like z[:, j]."""
     out = np.empty(z.shape)
     for j, values in enumerate(sorted_columns):
         order = np.argsort(z[:, j], kind="stable")
@@ -25,6 +29,7 @@ def assign_by_rank(sorted_columns, z):
 
 
 def count_modes(x, h, grid=2048):
+    """Number of modes of a Gaussian kernel density with bandwidth h (on a grid)."""
     edges = np.linspace(x.min() - 4 * h, x.max() + 4 * h, grid + 1)
     counts, _ = np.histogram(x, edges)
     dx = edges[1] - edges[0]
@@ -37,6 +42,8 @@ def count_modes(x, h, grid=2048):
 
 
 def critical_bandwidth(x, tol=1e-3):
+    """Silverman's critical bandwidth: the smallest bandwidth giving one mode
+    (found by bisection)."""
     x = np.asarray(x, dtype=float)
     low, high = 1e-4 * x.std(), 2.0 * x.std()
     while count_modes(x, high) > 1:
@@ -51,6 +58,8 @@ def critical_bandwidth(x, tol=1e-3):
 
 
 def smoothed_sample(x, h, n, rng, low=-np.inf, high=np.inf):
+    """Smoothed bootstrap that keeps the variance (Silverman 1986, section 6.4),
+    reflected at the bounds low and high."""
     x = np.asarray(x, dtype=float)
     m, var = x.mean(), x.var()
     y = rng.choice(x, n) + h * rng.standard_normal(n)
@@ -62,6 +71,7 @@ def smoothed_sample(x, h, n, rng, low=-np.inf, high=np.inf):
 
 
 def silverman_test(x, B=99, seed=None):
+    """Silverman's (1981) test of one mode. Returns h_crit and the p-value."""
     rng = np.random.default_rng(seed)
     h = critical_bandwidth(x)
     h_boot = [critical_bandwidth(smoothed_sample(x, h, len(x), rng)) for _ in range(B)]
@@ -69,6 +79,7 @@ def silverman_test(x, B=99, seed=None):
 
 
 def monotone_pmf(counts):
+    """Closest non-increasing pmf on 1..max (least squares, isotonic regression)."""
     k = np.arange(1, int(counts.index.max()) + 1)
     p = counts.reindex(k, fill_value=0).to_numpy(dtype=float)
     p = p / p.sum()
@@ -94,6 +105,7 @@ def log_scale_bounds(col):
     return -np.inf, np.inf
 
 
+# ----- the copula -----
 class GaussianCopula:
     def __init__(self, version="E"):
         self.version = version
@@ -105,9 +117,11 @@ class GaussianCopula:
         if self.version == "S":
             self.fit_smooth_marginals()
 
+        # Starting value for R, from the Spearman correlations of the real data
         self.rho_ = spearman_midrank(df.to_numpy(dtype=float))
         R = nearest_correlation(2 * np.sin(np.pi * self.rho_ / 6))
 
+        # Calibration with M fake datasets that use the same random numbers at every step
         self.calib_ = []
         if calibrate:
             rng = np.random.default_rng(seed)
@@ -129,6 +143,7 @@ class GaussianCopula:
         return self
 
     def fit_smooth_marginals(self):
+        """Version S: a bandwidth for each continuous column, a pmf for frequency."""
         self.bandwidth = {}
         self.pmf = {}
         for c in self.columns:
@@ -139,6 +154,7 @@ class GaussianCopula:
                 self.bandwidth[c] = critical_bandwidth(to_log_scale(c, x))
 
     def marginal_values(self, col, rng):
+        """The n sorted values of one column of a fake dataset."""
         x = self.sorted_values[col]
         if self.version == "E":
             return x
@@ -153,6 +169,7 @@ class GaussianCopula:
         return rng.multivariate_normal(np.zeros(len(self.columns)), self.R_, size=n)
 
     def sample(self, rng, z=None):
+        """One fake dataset (optionally from given latent values z)."""
         if z is None:
             z = self.latent(self.n, rng)
         values = [self.marginal_values(c, rng) for c in self.columns]
@@ -164,6 +181,9 @@ class GaussianCopula:
         return fake
 
     def planted_latent(self, n, rng, delta, pi):
+        """Latent values with two groups, for the power study: a share pi of the
+        customers is moved along the first principal axis of R, so that the two
+        group centres are delta apart (Mahalanobis distance)."""
         values, vectors = np.linalg.eigh(self.R_)
         shift = delta * np.sqrt(values[-1]) * vectors[:, -1]
         z = self.latent(n, rng)

@@ -38,6 +38,7 @@ rows = Parallel(n_jobs=-1)(delayed(one_dataset)(truth, delta, i)
                            for delta in DELTAS for i in range(N_POW))
 df = pd.DataFrame(rows)
 
+# p-value of each dataset against the fakes of the same delta
 df["p"] = np.nan
 for delta in DELTAS:
     rows_delta = df["delta"] == delta

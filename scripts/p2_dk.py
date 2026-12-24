@@ -26,6 +26,8 @@ def one_population(kind, d):
     x_train = pop.sample(N_TRAIN, rng)
     x_test = pop.sample(N_TEST, rng)
 
+    # Standardise with the training mean and sd; the density of Z = (X - m) / s
+    # is the density of X times prod(s), hence the + sum(log s)
     m, s = x_train.mean(axis=0), x_train.std(axis=0)
     z_train = (x_train - m) / s
     z_test = (x_test - m) / s
@@ -39,6 +41,7 @@ def one_population(kind, d):
         rows.append({"kind": kind, "d": d, "K": K, "m_K": n_params_full(K, d),
                      "D_raw": diffs[K].mean(), "se": diffs[K].std() / np.sqrt(N_TEST),
                      "converged": models[K].converged_, "train_loglik": path["loglik"][K - 1]})
+    # Standard error of the step D_K - D_{K+1} (same test points, so it is small)
     for row in rows:
         K = row["K"]
         if K < max(KS):

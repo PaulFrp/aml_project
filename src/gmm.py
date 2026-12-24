@@ -11,6 +11,7 @@ MAX_ITER = 500
 
 
 def fit_gmm(X, K, seed, n_init, reg_covar=FLOOR_COVAR, cov="full"):
+    """One sklearn GaussianMixture with the default tolerance."""
     gm = GaussianMixture(K, covariance_type=cov, reg_covar=reg_covar,
                          max_iter=MAX_ITER, n_init=n_init, random_state=seed)
     with warnings.catch_warnings():
@@ -20,6 +21,8 @@ def fit_gmm(X, K, seed, n_init, reg_covar=FLOOR_COVAR, cov="full"):
 
 
 def fit_path(X, Ks=range(1, 11), n_init=5, seed=0, reg_covar=FLOOR_COVAR, cov="full"):
+    """Fit one mixture per K, independently. Returns a dict {K: model} and a
+    table with one row per K (same columns as src/gmm.py)."""
     X = np.asarray(X, dtype=float)
     n = len(X)
     models = {}
@@ -28,6 +31,8 @@ def fit_path(X, Ks=range(1, 11), n_init=5, seed=0, reg_covar=FLOOR_COVAR, cov="f
         start = time.perf_counter()
         gm = fit_gmm(X, K, seed, n_init, reg_covar, cov)
         loglik = gm.score(X) * n
+        # The models are nested, so at the true maximum the log-likelihood cannot
+        # drop when K grows. With early stopping it can: we record by how much.
         if rows:
             gap = max(0.0, rows[-1]["loglik"] - loglik)
         else:

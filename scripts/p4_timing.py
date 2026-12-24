@@ -16,6 +16,7 @@ N_FAKE = 6
 
 
 def early_stop_K(bic, patience=3):
+    """K at which we would stop if we stopped after 3 increases of BIC in a row."""
     best = bic[0]
     rises = 0
     for K, value in enumerate(bic[1:], start=2):
@@ -59,6 +60,8 @@ start = time.perf_counter()
 fake_test.fit_null(core, version="S")
 time_S = time.perf_counter() - start
 
+
+# throwaway fakes
 fakes = [copula_E.sample(np.random.default_rng([777, i])) for i in range(N_FAKE)]
 
 jobs = []

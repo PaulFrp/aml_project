@@ -10,7 +10,7 @@ from src.preprocess import prepare
 from src.theory import equicorr, lloyd_max
 
 SEED = 20261223
-N_1D = 200000     
+N_1D = 200000
 REPS_1D = 5
 REPS = 20
 
@@ -24,6 +24,7 @@ def r2(x, km):
     return 1 - km.inertia_ / ((x - x.mean(axis=0)) ** 2).sum()
 
 
+# ---------- 1. One dimension ----------
 def one_d(rep):
     rng = np.random.default_rng([SEED, 1, rep])
     x = rng.standard_normal((N_1D, 1))
@@ -39,6 +40,7 @@ sim.to_csv("tables/p2_kmeans_1d.csv")
 print(sim.round(5))
 
 
+# ---------- 2-3. Three dimensions, at the real sample size ----------
 customers = pd.read_parquet("data/interim/customers.parquet")
 X_real = prepare(customers, CORE, seed=0)
 real_corr = np.corrcoef(X_real.T)
@@ -76,6 +78,7 @@ print("real core correlation matrix:\n", np.round(real_corr, 3))
 print("eigenvalues:", np.round(np.linalg.eigvalsh(real_corr)[::-1], 3))
 
 
+# ---------- Silhouette of a 1-D Gaussian with K = 2 ----------
 rng = np.random.default_rng([SEED, 3])
 sil_1d = []
 for rep in range(REPS):

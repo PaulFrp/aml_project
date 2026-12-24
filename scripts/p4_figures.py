@@ -15,6 +15,7 @@ other_seeds = result[result["jitter_seed"] != 0]
 
 
 def draw_null_histogram(ax, who):
+    """Histogram of T on the fakes, real T for seed 0 as a line, seeds 1-4 as short ticks."""
     low = min(fakes["T"].min(), result["T"].min())
     high = max(fakes["T"].max(), result["T"].max())
     margin = 0.02 * (high - low)
@@ -34,12 +35,14 @@ def draw_null_histogram(ax, who):
 
 ps.use()
 
+# Figure 1: the histogram alone
 fig, ax = plt.subplots(figsize=(6.4, 3.6))
 draw_null_histogram(ax, "real data")
 ax.set_title("Real customers against Gaussian-copula fakes (same marginals, rank correlations)")
 fig.tight_layout()
 ps.save(fig, "figures/p4_E_null.pdf")
 
+# Rejection rates: delta = 0 is the calibration, the others are the power runs
 runs = [(0.0, pd.read_csv(f"tables/p4_calibration_{TAG}.csv"))]
 for delta in DELTAS:
     runs.append((delta, pd.read_csv(f"tables/p4_power_delta{delta:g}_{TAG}.csv")))
@@ -52,6 +55,7 @@ for delta, df in runs:
     rows.append({"delta": delta, "rate": k / n, "low": ci.low, "high": ci.high, "N": n})
 power = pd.DataFrame(rows)
 
+# Figure 2: histogram and rejection rates side by side
 fig, (ax, bx) = plt.subplots(1, 2, figsize=(11, 3.9), gridspec_kw={"width_ratios": [1.35, 1]})
 draw_null_histogram(ax, "real customers")
 ax.set_title("(a) Real customers against Gaussian-copula fakes")

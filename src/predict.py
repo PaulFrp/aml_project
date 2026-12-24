@@ -15,13 +15,14 @@ MODELS = ["intercept", "segments_gmm", "segments_km", "rfm_bins", "raw", "raw_se
 
 
 def dummies(labels, n_levels):
+    """One-hot encoding without the first level (the regression has an intercept)."""
     D = np.zeros((len(labels), n_levels))
     D[np.arange(len(labels)), labels] = 1.0
     return D[:, 1:]
 
 
 class FoldModels:
-
+    """Everything learnt on the training customers of one fold."""
     def __init__(self, Ks=range(1, 11), n_init=3, jitter_seed=0):
         self.Ks = Ks
         self.n_init = n_init
@@ -31,14 +32,17 @@ class FoldModels:
         logs = transform(train, CORE).to_numpy()
         self.reg_mean, self.reg_sd = logs.mean(axis=0), logs.std(axis=0)
 
+        # Clustering features: jitter, log, standardise with the training mean and sd
         jittered = transform(train, CORE, jitter=True, seed=self.jitter_seed).to_numpy()
         self.cl_mean, self.cl_sd = jittered.mean(axis=0), jittered.std(axis=0)
         X = (jittered - self.cl_mean) / self.cl_sd
 
+        # GMM with K chosen by BIC
         models, table = fit_path(X, self.Ks, n_init=self.n_init, seed=0)
         self.K_gmm = int(table["K"][table["bic"].idxmin()])
         self.gmm = models[self.K_gmm]
 
+        # k-means with K chosen by silhouette
         silhouettes = {}
         for K in range(2, 11):
             labels = KMeans(K, n_init=5, random_state=0).fit_predict(X)
@@ -46,6 +50,9 @@ class FoldModels:
         self.K_km = max(silhouettes, key=silhouettes.get)
         self.km = KMeans(self.K_km, n_init=10, random_state=0).fit(X)
 
+        # Quintile edges for the RFM bins (repeated edges are dropped).
+        # The levels come from linspace (its 0.6 is 0.6000000000000001), as in the run
+        # that produced the tables; typing [0.2, 0.4, 0.6, 0.8] moves one edge slightly.
         levels = np.linspace(0, 1, 6)[1:-1]
         self.edges = []
         for j in range(len(CORE)):
@@ -53,7 +60,7 @@ class FoldModels:
         return self
 
     def design(self, customers, jitter_seed):
-
+        """The input matrix of every model for these customers."""
         logs = transform(customers, CORE).to_numpy()
         raw = (logs - self.reg_mean) / self.reg_sd
         jittered = transform(customers, CORE, jitter=True, seed=jitter_seed).to_numpy()
@@ -76,6 +83,10 @@ class FoldModels:
 
 
 def top_share_capture(pred, spend, share=0.10):
+    """Share of the total spend made by the 10% of customers with the highest
+    prediction. When predictions are tied at the cut-off (segment models only
+    predict K different values) the tied customers count proportionally, which
+    is the expected value if the ties were broken at random."""
     total = spend.sum()
     if total <= 0:
         return np.nan
@@ -138,6 +149,8 @@ def cross_validate(customers, spend, n_splits=5, n_repeats=5, seed=0, n_jobs=1,
 
 
 def corrected_comparison(results, metric, a, b):
+    """Mean difference a - b over the folds, with the corrected variance of
+    Nadeau & Bengio (2003): var = (1/J + n_test/n_train) * s^2."""
     table = results.pivot_table(index="fold", columns="model", values=metric)
     diff = (table[a] - table[b]).to_numpy()
     J = len(diff)

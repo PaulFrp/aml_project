@@ -23,6 +23,7 @@ FEATURE_SETS = {
     "repeat_count": CORE + ["variety", "return_count", "mean_gap"],   
 }
 
+# Tied values that can attract a component
 TIES = {"frequency": 1, "return_rate": 0.0, "return_count": 0}
 TIES_REPEAT = {"frequency": 2, "return_count": 0}
 
@@ -34,6 +35,8 @@ def fit_one(set_name, mode, reg, seed):
     if set_name == "repeat_count":
         data = customers[customers["frequency"] >= 2]
         ties = TIES_REPEAT
+
+    # Raw runs are stored with seed -1; they have no jitter so the seed is not used
     X = standardise(transform(data, columns, jitter=(mode == "jitter"), seed=max(seed, 0)))
     tied = [(columns.index(c), (data[c] == v).to_numpy()) for c, v in ties.items() if c in columns]
 
@@ -68,7 +71,7 @@ def fit_one(set_name, mode, reg, seed):
                      "degenerate": min_eig <= floor})
     return rows
 
-
+# Raw counts get one run each, jittered counts one run per seed
 jobs = []
 for s in FEATURE_SETS:
     for reg in [1e-6, 1e-3, 1e-2]:
@@ -81,7 +84,7 @@ results = Parallel(n_jobs=-1)(delayed(fit_one)(*job) for job in jobs)
 res = pd.DataFrame([row for rows in results for row in rows])
 res.to_csv("tables/p1_collapse_all.csv", index=False)
 
-
+# Summary: K chosen by BIC and whether something collapsed
 def list_of_K(d, flag):
     ks = d["K"][d[flag] > 0].astype(str)
     return ",".join(ks) if len(ks) else "-"

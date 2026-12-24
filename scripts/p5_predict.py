@@ -16,6 +16,7 @@ folds.to_csv("tables/p5_cv_folds_b.csv", index=False)
 summary = folds.groupby("model")[["rmse", "r2", "spearman", "top10_capture"]].agg(["mean", "std"])
 summary.to_csv("tables/p5_cv_summary_b.csv")
 
+# Paired comparisons with the corrected t-test
 pairs = [("segments_gmm", "rfm_bins"), ("segments_gmm", "raw"), ("raw_segments", "raw"),
          ("rfm_bins", "raw"), ("segments_km", "rfm_bins")]
 comparisons = []

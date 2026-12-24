@@ -5,6 +5,7 @@ from sklearn.metrics import adjusted_rand_score, silhouette_score
 
 
 def kmeans_scan(X, Ks=range(1, 11), n_init=10, seed=0):
+    """k-means for each K: inertia, share of variance explained and silhouette."""
     total = ((X - X.mean(axis=0)) ** 2).sum()
     rows = []
     models = {}
@@ -21,12 +22,16 @@ def kmeans_scan(X, Ks=range(1, 11), n_init=10, seed=0):
 
 
 def best_silhouette(X, Ks=range(2, 11)):
+    """Highest k-means silhouette over K, and the K where it is reached."""
     _, table = kmeans_scan(X, Ks, n_init=10, seed=0)
     best = table["silhouette"].idxmax()
     return float(table.loc[best, "silhouette"]), int(table.loc[best, "K"])
 
 
 def hdbscan_scan(X, min_cluster_sizes=(25, 50, 100, 200), allow_single=(False, True)):
+    """HDBSCAN for several minimum cluster sizes (min_samples = min_cluster_size).
+    With allow_single_cluster=False (sklearn default) HDBSCAN can never answer
+    "one group", so we report both settings."""
     rows = []
     labels = {}
     for mcs in min_cluster_sizes:
@@ -44,6 +49,8 @@ def hdbscan_scan(X, min_cluster_sizes=(25, 50, 100, 200), allow_single=(False, T
 
 
 def bootstrap_ari(X, make_model, B=50, seed=0):
+    """Stability: fit the model on B bootstrap samples, label all customers
+    with each fitted model, and compare with the full-data labels (ARI)."""
     rng = np.random.default_rng(seed)
     reference = make_model().fit(X).predict(X)
     aris = []
@@ -55,6 +62,9 @@ def bootstrap_ari(X, make_model, B=50, seed=0):
 
 
 def subsample_ari_hdbscan(X, params, B=50, frac=0.8, seed=0):
+    """Same idea for HDBSCAN, which cannot label new points: we take 80%
+    subsamples without replacement and compare on those points only.
+    Noise (label -1) counts as one more group."""
     rng = np.random.default_rng(seed)
     reference = HDBSCAN(**params, copy=True).fit(X).labels_
     aris = []
@@ -66,6 +76,7 @@ def subsample_ari_hdbscan(X, params, B=50, frac=0.8, seed=0):
 
 
 def agreement(labelings):
+    """ARI between every pair of labelings (dict name -> labels)."""
     names = list(labelings)
     table = pd.DataFrame(np.eye(len(names)), index=names, columns=names)
     for a in names:
@@ -76,6 +87,9 @@ def agreement(labelings):
 
 
 def ambiguity(resp, thresholds=(0.5, 0.6, 0.8, 0.9)):
+    """How clearly customers belong to one component: share of customers whose
+    largest responsibility is below each threshold, and the mean entropy
+    (divided by log K so that it is between 0 and 1)."""
     largest = resp.max(axis=1)
     K = resp.shape[1]
     out = {}

@@ -29,12 +29,14 @@ def one_sample(kind, d, n, rep):
 
 
 start = time.time()
+# Largest n first so that the slowest jobs start early
 jobs = [(kind, d, n, rep) for n in sorted(NS, reverse=True) for kind in KINDS
         for d in DIMS for rep in range(N_REPS)]
 curves = pd.concat(Parallel(n_jobs=-1)(delayed(one_sample)(*job) for job in jobs),
                    ignore_index=True)
 curves.to_csv("tables/p2_bic_sim_curves.csv", index=False)
 
+# K selected in each replication, for BIC and AIC, with the cap at 8 or 15
 summaries = []
 for criterion in ["bic", "aic"]:
     for k_max in [8, 15]:

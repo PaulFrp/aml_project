@@ -43,6 +43,7 @@ with open(f"tables/p4_settings_{TAG}.json", "w") as f:
                "N_pow": N_POW, "B_thr": B_THR, "parts": ",".join(map(str, PARTS))}, f, indent=1)
 
 if 1 in PARTS:
+    # Main test, with the silhouette as a secondary statistic
     r = fake_test.mc_test(core, B, seed=4001, silhouette=True, **SETTINGS)
     fakes = r["fakes"]
     fakes.to_csv(f"tables/p4_E_fakes_{TAG}.csv", index=False)
@@ -51,6 +52,7 @@ if 1 in PARTS:
     rows = [{"jitter_seed": 0, "T": obs["T"], "K_at_max": obs["K_at_max"],
              "at_cap": obs["at_cap"], "p": r["p"], "sil_max": obs["sil_max"],
              "sil_K": obs["sil_K"], "p_sil": fake_test.p_value(obs["sil_max"], fakes["sil_max"])}]
+    # Sensitivity: other jitter seeds of the real data, against the same fakes
     others = Parallel(n_jobs=4)(delayed(fake_test.statistic)(core, s, silhouette=True, **SETTINGS)
                                 for s in [1, 2, 3, 4])
     for s, o in zip([1, 2, 3, 4], others):
@@ -72,7 +74,7 @@ if 2 in PARTS:
                    "fake_at_cap_share": r["fake_at_cap_share"]}]
                  ).to_csv(f"tables/p4_S_result_{TAG}.csv", index=False)
     log(f"part 2 (S) saved: p = {r['p']:.4f}")
-
+# The "truth" for calibration and power: the copula fitted to the real customers
 truth = fake_test.fit_null(core)
 
 if 3 in PARTS:

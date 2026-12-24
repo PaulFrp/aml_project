@@ -3,11 +3,18 @@ from scipy import stats
 
 
 def two_means_explained(s):
+    """Share of variance explained when N(0, 1) is cut at s into two groups:
+    h(s) = phi(s)^2 / (Phi(s) (1 - Phi(s)))   (theory.md, eq. 1.4)."""
     s = np.asarray(s, dtype=float)
     return stats.norm.pdf(s) ** 2 / (stats.norm.cdf(s) * stats.norm.sf(s))
 
 
 def lloyd_max(K, tol=1e-13, max_iter=100000):
+    """Best K-level quantiser of N(0, 1), found with Lloyd's iteration.
+    Returns the centres, the thresholds and the distortion E (X - c(X))^2
+    (so the explained share is 1 - distortion)."""
+    # Start from the quantiles. The centre of a cell (a, b) is
+    # E[X | a < X < b] = (phi(a) - phi(b)) / (Phi(b) - Phi(a)).
     centres = stats.norm.ppf((np.arange(K) + 0.5) / K)
     for _ in range(max_iter):
         cuts = np.concatenate([[-np.inf], (centres[:-1] + centres[1:]) / 2, [np.inf]])
@@ -25,9 +32,12 @@ def lloyd_max(K, tol=1e-13, max_iter=100000):
 
 
 def equicorr(d, rho):
+    """d x d correlation matrix with rho everywhere off the diagonal."""
     return (1 - rho) * np.eye(d) + rho * np.ones((d, d))
 
 class Population:
+    """One population without clusters (Gaussian, Student or lognormal),
+    with a sampler and its exact log-density."""
     def __init__(self, kind, d, rho=0.5, nu=4.0):
         self.kind = kind
         self.d = d
@@ -58,8 +68,11 @@ class Population:
         raise ValueError(self.kind)
 
 def n_params_full(K, d):
+    """Number of parameters of a K-component full-covariance GMM in dimension d."""
     return (K - 1) + K * d + K * d * (d + 1) // 2
 
 def standardise(x):
+    """z-scores, and sum_j log(sd_j) which is needed to correct log-densities:
+    log g_z(z) = log g(x) + sum_j log(sd_j)."""
     m, s = x.mean(axis=0), x.std(axis=0)
     return (x - m) / s, float(np.log(s).sum())

@@ -25,6 +25,7 @@ customers = pd.read_parquet("data/interim/customers.parquet")
 
 
 def get_data(set_name, seed):
+    """Customer ids and the prepared matrix X for one feature set and jitter seed."""
     if set_name == "core":
         data, columns = customers, CORE
     elif set_name == "ext_all":
@@ -40,6 +41,7 @@ def add_info(table, set_name, seed, X):
 
 
 def run_curves(set_name, seed):
+    """k-means, the four GMMs and HDBSCAN for one set and one jitter seed."""
     _, X = get_data(set_name, seed)
     _, km = clustering.kmeans_scan(X, KS, n_init=10, seed=seed)
     gm = pd.concat([fit_path(X, KS, n_init=N_INIT, seed=seed, cov=c)[1] for c in COV_TYPES])
@@ -55,6 +57,7 @@ def stability_summary(method, K, aris, set_name, X):
 
 
 def run_stability(set_name, K):
+    """Bootstrap stability of k-means and of the full GMM with K clusters."""
     _, X = get_data(set_name, 0)
 
     def make_kmeans():
@@ -79,6 +82,7 @@ def run_stability_hdbscan(set_name, mcs, single):
     return {"stability": pd.DataFrame([row])}
 
 
+# ---------- All the fits, in parallel ----------
 sets = ["core", "ext_all", "core_uk"]
 jobs = []
 for s in sets:
@@ -99,6 +103,9 @@ for name in ["kmeans", "gmm", "hdbscan", "stability"]:
     pd.concat(tables).to_csv(f"tables/p3_{name}.csv", index=False)
 
 
+# ---------- Agreement between methods and ambiguity (jitter seed 0) ----------
+# K for each method, with rules fixed before looking at the results:
+# k-means: highest silhouette; full GMM: lowest BIC (both on jitter seed 0)
 km_all = pd.read_csv("tables/p3_kmeans.csv")
 gm_all = pd.read_csv("tables/p3_gmm.csv")
 for s in sets:

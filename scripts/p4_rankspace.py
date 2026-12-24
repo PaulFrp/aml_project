@@ -15,6 +15,7 @@ EDGES = np.linspace(0, 1, N_BINS + 1)
 
 
 def grid_counts(df):
+    """For each pair: (counts of one-order customers, counts of the others) on the rank grid."""
     ranks = {c: stats.rankdata(df[c].to_numpy()) / (len(df) + 1) for c in CORE}
     one_order = df["frequency"].to_numpy() == 1
     counts = {}
@@ -55,6 +56,7 @@ table = pd.DataFrame(rows)
 table.to_csv("tables/p4_rankspace.csv", index=False)
 print(table.round(3).to_string(index=False))
 
+# Figure: one heat map of (real - average fake) per pair
 ps.use()
 cmap = LinearSegmentedColormap.from_list("div", [ps.SERIES[0], "#f2f2f2", ps.SERIES[1]])
 vmax = max(np.abs(d).max() for d in diffs.values())
